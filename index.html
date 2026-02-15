@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>恋爱记💕</title>
+    <!-- 引入 Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        :root {
+            --primary: #ff6b6b;
+            --male: #4a90e2;
+            --female: #e94b8c;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-top: env(safe-area-inset-top, 0px);
+        }
+        
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg, linear-gradient(135deg, #fff0f5 0%, #ffeef8 50%, #f0f9ff 100%));
+            background-attachment: fixed;
+            background-size: cover;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        body {
+            padding-bottom: calc(80px + var(--safe-bottom));
+        }
+        
+        .header {
+            background: var(--header-bg, linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%));
+            color: white;
+            padding: calc(20px + var(--safe-top)) 20px 40px;
+            text-align: center;
+            border-radius: 0 0 30px 30px;
+            position: relative;
+            touch-action: pan-y;
+        }
+        
+        .header h1 {
+            font-size: clamp(18px, 5vw, 24px);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .header-title {
+            cursor: pointer;
+            border-bottom: 2px dashed rgba(255,255,255,0.5);
+            padding: 0 10px;
+            word-break: break-all;
+        }
+        
+        .days-counter {
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 20px;
+            display: inline-block;
+            backdrop-filter: blur(10px);
+        }
+        
+        .days-number {
+            font-size: clamp(36px, 10vw, 48px);
+            font-weight: 700;
+        }
+        
+        .edit-btn {
+            position: absolute;
+            top: calc(10px + var(--safe-top));
+            right: 15px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            touch-action: manipulation;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 15px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        
+        .nav-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .tab-btn {
+            flex-shrink: 0;
+            padding: 10px 18px;
+            background: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            touch-action: manipulation;
+        }
+        
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .content {
+            padding: 0 15px;
+            max-width: 100%;
+        }
+        
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f0f0;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: rgba(0,0,0,0.1);
+        }
+        
+        .icon-btn:active {
+            transform: scale(0.95);
+            background: var(--primary);
+            color: white;
+        }
+        
+        .countdown-item {
+            background: linear-gradient(135deg, #fff5f5 0%, #fff 100%);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 10px;
+            border: 2px solid transparent;
+        }
+        
+        .countdown-item.urgent {
+            border-color: var(--primary);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(255, 107, 107, 0); }
+        }
+        
+        .countdown-days {
+            font-size: clamp(28px, 8vw, 36px);
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .list-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            position: relative;
+            touch-action: pan-y;
+        }
+        
+        .list-item .actions {
+            display: flex;
+            gap: 5px;
+            margin-left: auto;
+        }
+        
+        .gift-item, .travel-item, .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            touch-action: pan-y;
+        }
+        
+        .gift-price {
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 15px;
+        }
+        
+        .gender-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .gender-tab {
+            flex: 1;
+            padding: 12px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            background: white;
+            border: 2px solid #ddd;
+            font-size: 14px;
+            touch-action: manipulation;
+            transition: all 0.2s;
+        }
+        
+        .gender-tab.male.active {
+            background: var(--male);
+            color: white;
+            border-color: var(--male);
+        }
+        
+        .gender-tab.female.active {
+            background: var(--female);
+            color: white;
+            border-color: var(--female);
+        }
+        
+        .category-manager, .tag-manager {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .category-list, .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .category-tag, .tag-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            background: white;
+            border-radius: 20px;
+            font-size: 13px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .category-tag .delete, .tag-item .delete {
+            color: #ff6b6b;
+            cursor: pointer;
+            font-weight: bold;
+            padding: 0 4px;
+        }
+        
+        .add-row {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .add-row input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            font-size: 14px;
+            -webkit-appearance: none;
+        }
+        
+        .menu-categories {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        
+        .menu-categories::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .menu-category {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            background: white;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            touch-action: manipulation;
+        }
+        
+        .menu-category.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .menu-img {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #ffe0e0, #fff0f0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        
+        .menu-info {
+            flex: 1;
+            margin-left: 12px;
+            min-width: 0;
+        }
+        
+        .menu-name {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .menu-price {
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 14px;
+        }
+        
+        .add-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: rgba(0,0,0,0.2);
+        }
+        
+        .add-btn:active {
+            transform: scale(0.9);
+        }
+        
+        .cart-bar {
+            position: fixed;
+            bottom: calc(80px + var(--safe-bottom));
+            left: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 12px 18px;
+            border-radius: 25px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 99;
+            backdrop-filter: blur(10px);
+            touch-action: manipulation;
+        }
+        
+        .cart-bar.active {
+            display: flex;
+        }
+        
+        /* 地图样式 - 移动端优化 */
+        #map {
+            height: 300px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            z-index: 1;
+            touch-action: none;
+        }
+        
+        @media (min-height: 700px) {
+            #map {
+                height: 350px;
+            }
+        }
+        
+        .map-search-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .map-search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            font-size: 15px;
+            -webkit-appearance: none;
+        }
+        
+        .map-search-btn {
+            padding: 12px 18px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            touch-action: manipulation;
+            white-space: nowrap;
+        }
+        
+        .map-search-btn:active {
+            opacity: 0.8;
+            transform: scale(0.98);
+        }
+        
+        .luggage-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .luggage-category {
+            margin-bottom: 12px;
+        }
+        
+        .luggage-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .luggage-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            touch-action: pan-y;
+        }
+        
+        .checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+            touch-action: manipulation;
+        }
+        
+        .checkbox.checked {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 25px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--primary);
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        
+        .timeline-dot {
+            position: absolute;
+            left: -23px;
+            top: 5px;
+            width: 14px;
+            height: 14px;
+            background: white;
+            border: 3px solid var(--primary);
+            border-radius: 50%;
+        }
+        
+        .timeline-content {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 12px;
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 calc(8px + var(--safe-bottom));
+            border-top: 1px solid rgba(0,0,0,0.05);
+            z-index: 98;
+        }
+        
+        .nav-item {
+            text-align: center;
+            padding: 6px 12px;
+            border: none;
+            background: none;
+            color: #666;
+            font-size: 10px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.2s;
+        }
+        
+        .nav-item.active {
+            color: var(--primary);
+        }
+        
+        .nav-icon {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 3px;
+        }
+        
+        .filter-bar {
+            display: flex;
+            overflow-x: auto;
+            margin-bottom: 12px;
+            padding-bottom: 5px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        
+        .filter-bar::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .filter-chip {
+            padding: 8px 16px;
+            background: white;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-right: 8px;
+            border: none;
+            flex-shrink: 0;
+            touch-action: manipulation;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .filter-chip.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .setting-label {
+            font-weight: 500;
+            font-size: 15px;
+        }
+        
+        .setting-value {
+            color: #999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+        
+        .color-picker {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .bg-upload {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .bg-preview {
+            width: 100%;
+            height: 120px;
+            border-radius: 12px;
+            background-size: cover;
+            background-position: center;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .bg-preview.active {
+            display: block;
+        }
+        
+        /* 模态框 - 移动端全屏优化 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            align-items: flex-end;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 25px 25px 0 0;
+            padding: 20px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        
+        @media (min-width: 768px) {
+            .modal {
+                align-items: center;
+            }
+            .modal-content {
+                border-radius: 25px;
+                max-width: 450px;
+                max-height: 80vh;
+                animation: fadeIn 0.3s ease;
+            }
+        }
+        
+        .modal-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        
+        .form-group {
+            margin-bottom: 18px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            font-size: 16px;
+            -webkit-appearance: none;
+            background: white;
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: rgba(0,0,0,0.2);
+        }
+        
+        .submit-btn:active {
+            opacity: 0.9;
+            transform: scale(0.98);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            margin-top: 10px;
+        }
+        
+        .btn-danger {
+            background: #ff6b6b;
+            margin-top: 10px;
+        }
+        
+        .menu-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 12px;
+            background: white;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            touch-action: manipulation;
+            transition: all 0.2s;
+        }
+        
+        .action-btn:active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .item-actions {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .edit-btn-small, .delete-btn-small {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        
+        .edit-btn-small {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .delete-btn-small {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        /* Leaflet 移动端优化 */
+        .leaflet-control-zoom {
+            border: none !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2) !important;
+        }
+        
+        .leaflet-control-zoom a {
+            width: 36px !important;
+            height: 36px !important;
+            line-height: 36px !important;
+            font-size: 18px !important;
+            border-radius: 8px !important;
+        }
+        
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px !important;
+            padding: 0 !important;
+        }
+        
+        .leaflet-popup-content {
+            margin: 12px !important;
+            font-size: 14px !important;
+            line-height: 1.5 !important;
+        }
+        
+        /* 防止地图上的文本被选中 */
+        .leaflet-container {
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="edit-btn" onclick="openSettings()">⚙️ 设置</button>
+        <h1>
+            <span id="headerIcon">💕</span>
+            <span class="header-title" id="headerTitle" onclick="editTitle()">我们的恋爱时光</span>
+        </h1>
+        <div class="days-counter">
+            <div class="days-number" id="loveDays">0</div>
+            <div>天</div>
+        </div>
+        <div style="margin-top: 10px; font-size: 13px; opacity: 0.9;">
+            始于 <span id="startDateDisplay">2023-01-01</span>
+        </div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('anniversary')">纪念日</button>
+        <button class="tab-btn" onclick="switchTab('birthday')">生日</button>
+        <button class="tab-btn" onclick="switchTab('recipes')">菜谱</button>
+        <button class="tab-btn" onclick="switchTab('gifts')">礼物</button>
+        <button class="tab-btn" onclick="switchTab('travel')">旅行</button>
+        <button class="tab-btn" onclick="switchTab('photos')">合影</button>
+    </div>
+
+    <div class="content">
+        <!-- 纪念日 -->
+        <div id="anniversary" class="section active">
+            <div class="card">
+                <div class="card-title">⏰ 即将到来的纪念日</div>
+                <div id="anniversaryCountdown"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <span>📅 所有纪念日</span>
+                    <button class="icon-btn" onclick="openAddModal('anniversary')">+</button>
+                </div>
+                <div id="anniversaryList"></div>
+            </div>
+        </div>
+
+        <!-- 生日 -->
+        <div id="birthday" class="section">
+            <div class="card">
+                <div class="card-title">🎂 生日倒计时</div>
+                <div id="birthdayCountdown"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    <span>👫 生日提醒</span>
+                    <button class="icon-btn" onclick="openAddModal('birthday')">+</button>
+                </div>
+                <div id="birthdayList"></div>
+            </div>
+        </div>
+
+        <!-- 菜谱 -->
+        <div id="recipes" class="section">
+            <div class="card">
+                <div class="card-title">
+                    <span>🏷️ 分类管理</span>
+                    <button class="icon-btn" onclick="toggleCategoryManager()">⚙️</button>
+                </div>
+                <div class="category-manager" id="categoryManager" style="display: none;">
+                    <div class="category-list" id="categoryList"></div>
+                    <div class="add-row">
+                        <input type="text" id="newCategoryName" placeholder="分类名称">
+                        <input type="text" id="newCategoryEmoji" placeholder="图标" style="width: 70px;">
+                        <button class="submit-btn" style="width: auto; padding: 10px 16px;" onclick="addCategory()">添加</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">🍽️ 今天吃什么</div>
+                <div class="menu-actions">
+                    <button class="action-btn" onclick="openRecipeModal()">➕ 添加菜品</button>
+                    <button class="action-btn" onclick="toggleRecipeManager()">✏️ 管理菜品</button>
+                </div>
+                <div class="menu-categories" id="menuCategories"></div>
+                <div id="menuList"></div>
+            </div>
+        </div>
+
+        <!-- 礼物 -->
+        <div id="gifts" class="section">
+            <div class="gender-tabs">
+                <div class="gender-tab male active" onclick="switchGender('male')">👨 他的愿望</div>
+                <div class="gender-tab female" onclick="switchGender('female')">👩 她的愿望</div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">
+                    <span>🏷️ 标签管理</span>
+                    <button class="icon-btn" onclick="toggleTagManager()">⚙️</button>
+                </div>
+                <div class="tag-manager" id="tagManager" style="display: none;">
+                    <div class="tag-list" id="tagList"></div>
+                    <div class="add-row">
+                        <input type="text" id="newTagName" placeholder="新标签">
+                        <button class="submit-btn" style="width: auto; padding: 10px 16px;" onclick="addTag()">添加</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>🎁 愿望清单</span>
+                    <button class="icon-btn" onclick="openAddModal('gift')">+</button>
+                </div>
+                <div class="filter-bar" id="giftFilters"></div>
+                <div id="giftList"></div>
+            </div>
+        </div>
+
+        <!-- 旅行 -->
+        <div id="travel" class="section">
+            <div class="card">
+                <div class="card-title">🗺️ 旅行地图</div>
+                <div class="map-search-container">
+                    <input type="text" class="map-search-input" id="mapSearchInput" placeholder="搜索地点（如：北京、东京...）" enterkeyhint="search">
+                    <button class="map-search-btn" onclick="searchLocation()">🔍 搜索</button>
+                </div>
+                <div id="map"></div>
+                <div class="filter-bar">
+                    <button class="filter-chip active" onclick="filterTravel('all')">全部</button>
+                    <button class="filter-chip" onclick="filterTravel('todo')">想去</button>
+                    <button class="filter-chip" onclick="filterTravel('done')">已去</button>
+                </div>
+            </div>
+
+            <div class="luggage-section card">
+                <div class="card-title">
+                    <span>🧳 行李清单</span>
+                    <button class="icon-btn" onclick="openAddLuggage()">+</button>
+                </div>
+                <div id="luggageList"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>📍 地点列表</span>
+                    <button class="icon-btn" onclick="openAddTravelModal()">+</button>
+                </div>
+                <div id="travelList"></div>
+            </div>
+        </div>
+
+        <!-- 合影 -->
+        <div id="photos" class="section">
+            <div class="card">
+                <div class="card-title">📸 回忆时间轴</div>
+                <div class="filter-bar">
+                    <button class="filter-chip active" onclick="filterPhotos('all')">全部</button>
+                    <button class="filter-chip" onclick="filterPhotos('photo')">照片</button>
+                    <button class="filter-chip" onclick="filterPhotos('video')">视频</button>
+                </div>
+                <div class="timeline" id="photosTimeline"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 购物车 -->
+    <div class="cart-bar" id="cartBar">
+        <div>
+            <span style="font-size: 20px;">🛒</span>
+            <span id="cartCount">0</span> 道菜
+        </div>
+        <button class="submit-btn" style="width: auto; padding: 10px 20px; font-size: 14px;" onclick="generateMenu()">选好了</button>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-item active" onclick="switchTab('anniversary')">
+            <span class="nav-icon">🏠</span>
+            <span>首页</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('recipes')">
+            <span class="nav-icon">🍳</span>
+            <span>点菜</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('photos')">
+            <span class="nav-icon">📸</span>
+            <span>合影</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('travel')">
+            <span class="nav-icon">✈️</span>
+            <span>旅行</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('gifts')">
+            <span class="nav-icon">🎁</span>
+            <span>礼物</span>
+        </button>
+    </div>
+
+    <!-- 添加模态框 -->
+    <div class="modal" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="addModalTitle">添加</span>
+                <button class="close-btn" onclick="closeModal('addModal')">×</button>
+            </div>
+            <form id="addForm" onsubmit="saveItem(event)">
+                <input type="hidden" id="addType">
+                <div class="form-group">
+                    <label class="form-label">名称</label>
+                    <input type="text" class="form-input" id="itemName" required>
+                </div>
+                <div class="form-group" id="dateGroup">
+                    <label class="form-label">日期</label>
+                    <input type="date" class="form-input" id="itemDate" required>
+                </div>
+                <div class="form-group" id="priceGroup" style="display: none;">
+                    <label class="form-label">价格 (¥)</label>
+                    <input type="number" class="form-input" id="itemPrice" min="0" step="0.01" inputmode="decimal">
+                </div>
+                <div class="form-group" id="genderGroup" style="display: none;">
+                    <label class="form-label">送给谁</label>
+                    <select class="form-select" id="itemGender">
+                        <option value="male">👨 他</option>
+                        <option value="female">👩 她</option>
+                    </select>
+                </div>
+                <div class="form-group" id="tagSelectGroup" style="display: none;">
+                    <label class="form-label">标签</label>
+                    <select class="form-select" id="itemTag"></select>
+                </div>
+                <div class="form-group" id="locationGroup" style="display: none;">
+                    <label class="form-label">地点</label>
+                    <input type="text" class="form-input" id="itemLocation">
+                </div>
+                <div class="form-group" id="statusGroup" style="display: none;">
+                    <label class="form-label">状态</label>
+                    <select class="form-select" id="itemStatus">
+                        <option value="todo">✈️ 想去</option>
+                        <option value="done">✅ 已去</option>
+                    </select>
+                </div>
+                <button type="submit" class="submit-btn">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 菜谱添加/编辑模态框 -->
+    <div class="modal" id="recipeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="recipeModalTitle">添加菜品</span>
+                <button class="close-btn" onclick="closeModal('recipeModal')">×</button>
+            </div>
+            <form id="recipeForm" onsubmit="saveRecipe(event)">
+                <input type="hidden" id="recipeId">
+                <div class="form-group">
+                    <label class="form-label">菜品名称</label>
+                    <input type="text" class="form-input" id="recipeName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">分类</label>
+                    <select class="form-select" id="recipeCategory"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">价格 (¥)</label>
+                    <input type="number" class="form-input" id="recipePrice" min="0" step="0.01" inputmode="decimal" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">描述</label>
+                    <textarea class="form-textarea" id="recipeDesc" placeholder="口味、做法、备注等..."></textarea>
+                </div>
+                <button type="submit" class="submit-btn">保存菜品</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 旅行地点添加模态框 -->
+    <div class="modal" id="travelModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>添加旅行地点</span>
+                <button class="close-btn" onclick="closeModal('travelModal')">×</button>
+            </div>
+            <form id="travelForm" onsubmit="saveTravel(event)">
+                <div class="form-group">
+                    <label class="form-label">地点名称</label>
+                    <input type="text" class="form-input" id="travelName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">详细地址</label>
+                    <input type="text" class="form-input" id="travelAddress" placeholder="城市、景点名称等">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">计划日期</label>
+                    <input type="date" class="form-input" id="travelDate">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">状态</label>
+                    <select class="form-select" id="travelStatus">
+                        <option value="todo">✈️ 想去</option>
+                        <option value="done">✅ 已去</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">备注</label>
+                    <textarea class="form-textarea" id="travelNote" placeholder="旅行计划、攻略等..."></textarea>
+                </div>
+                <div style="background: #f5f5f5; padding: 12px; border-radius: 10px; margin-bottom: 15px; font-size: 13px; color: #666; line-height: 1.5;">
+                    💡 提示：保存后可在地图上点击位置进行精确定位，或在上方地图搜索后点击"添加到此地点"
+                </div>
+                <button type="submit" class="submit-btn">保存地点</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 设置模态框 -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>⚙️ 设置</span>
+                <button class="close-btn" onclick="closeModal('settingsModal')">×</button>
+            </div>
+            
+            <div class="card" style="margin-bottom: 15px;">
+                <div class="card-title">💕 恋爱信息</div>
+                <div class="form-group">
+                    <label class="form-label">恋爱开始日期</label>
+                    <input type="date" class="form-input" id="settingStartDate">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">对方昵称</label>
+                    <input type="text" class="form-input" id="settingPartnerName">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">我的昵称</label>
+                    <input type="text" class="form-input" id="settingMyName">
+                </div>
+            </div>
+            
+            <div class="card" style="margin-bottom: 15px;">
+                <div class="card-title">🎨 主题设置</div>
+                <div class="form-group">
+                    <label class="form-label">网站标题</label>
+                    <input type="text" class="form-input" id="settingTitle">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">标题图标</label>
+                    <input type="text" class="form-input" id="settingIcon" maxlength="2">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">主题颜色</label>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <input type="color" class="color-picker" id="settingColor" value="#ff6b6b">
+                        <span id="colorValue">#ff6b6b</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">背景图片</label>
+                    <div class="bg-upload" onclick="document.getElementById('bgInput').click()">
+                        <div>📷 点击上传背景图片</div>
+                    </div>
+                    <input type="file" id="bgInput" accept="image/*" style="display: none;" onchange="uploadBackground(event)">
+                    <div class="bg-preview" id="bgPreview"></div>
+                </div>
+            </div>
+            
+            <button class="submit-btn" onclick="saveSettings()">保存设置</button>
+            <button class="submit-btn btn-secondary" onclick="resetSettings()">恢复默认</button>
+            <button class="submit-btn btn-danger" onclick="clearAllData()">清除所有数据</button>
+        </div>
+    </div>
+
+    <!-- 行李添加模态框 -->
+    <div class="modal" id="luggageModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>添加行李</span>
+                <button class="close-btn" onclick="closeModal('luggageModal')">×</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">分类</label>
+                <select class="form-select" id="luggageCategory">
+                    <option value="clothes">👔 衣物</option>
+                    <option value="electronics">📱 电子</option>
+                    <option value="toiletries">🧴 洗漱</option>
+                    <option value="documents">📄 证件</option>
+                    <option value="other">📦 其他</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">物品名称</label>
+                <input type="text" class="form-input" id="luggageName">
+            </div>
+            <button class="submit-btn" onclick="saveLuggage()">添加</button>
+        </div>
+    </div>
+
+    <!-- 地点选择器 -->
+    <div class="modal" id="locationSelectorModal" style="z-index: 2001;">
+        <div class="modal-content" style="max-height: 70vh;">
+            <div class="modal-header">
+                <span>选择地点</span>
+                <button class="close-btn" onclick="closeModal('locationSelectorModal')">×</button>
+            </div>
+            <div id="locationSelectorContent"></div>
+        </div>
+    </div>
+
+    <!-- 引入 Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 数据存储
+        let data = {
+            settings: JSON.parse(localStorage.getItem('loveSettings')) || {
+                title: '我们的恋爱时光',
+                icon: '💕',
+                startDate: '2023-01-01',
+                partnerName: '宝贝',
+                myName: '我',
+                primaryColor: '#ff6b6b',
+                backgroundImage: null
+            },
+            categories: JSON.parse(localStorage.getItem('loveCategories')) || [
+                { id: 1, name: '汤', emoji: '🍲' },
+                { id: 2, name: '肉菜', emoji: '🥩' },
+                { id: 3, name: '素菜', emoji: '🥬' },
+                { id: 4, name: '甜品', emoji: '🍰' },
+                { id: 5, name: '主食', emoji: '🍚' }
+            ],
+            giftTags: JSON.parse(localStorage.getItem('loveGiftTags')) || ['生日', '纪念日', '情人节', '日常'],
+            luggage: JSON.parse(localStorage.getItem('loveLuggage')) || {
+                clothes: [{ id: 1, name: 'T恤', checked: false }, { id: 2, name: '内衣裤', checked: false }],
+                electronics: [{ id: 3, name: '充电器', checked: false }, { id: 4, name: '充电宝', checked: false }],
+                toiletries: [{ id: 5, name: '牙刷', checked: false }, { id: 6, name: '毛巾', checked: false }],
+                documents: [{ id: 7, name: '身份证', checked: false }, { id: 8, name: '护照', checked: false }],
+                other: [{ id: 9, name: '雨伞', checked: false }]
+            },
+            anniversaries: JSON.parse(localStorage.getItem('loveAnniversaries')) || [
+                { id: 1, title: '第一次约会', date: '2023-01-01' }
+            ],
+            birthdays: JSON.parse(localStorage.getItem('loveBirthdays')) || [
+                { id: 1, name: '宝贝', date: '1998-03-15', type: 'partner' },
+                { id: 2, name: '我', date: '1996-06-20', type: 'me' }
+            ],
+            recipes: JSON.parse(localStorage.getItem('loveRecipes')) || [
+                { id: 1, name: '番茄鸡蛋汤', category: '汤', price: 18, desc: '酸甜开胃' },
+                { id: 2, name: '红烧肉', category: '肉菜', price: 48, desc: '肥而不腻' },
+                { id: 3, name: '蒜蓉西兰花', category: '素菜', price: 22, desc: '清爽健康' }
+            ],
+            gifts: JSON.parse(localStorage.getItem('loveGifts')) || [
+                { id: 1, name: 'Switch游戏机', price: 2099, gender: 'male', tag: '生日', bought: true },
+                { id: 2, name: 'Dior口红', price: 580, gender: 'female', tag: '纪念日', bought: false }
+            ],
+            travels: JSON.parse(localStorage.getItem('loveTravels')) || [
+                { id: 1, name: '三亚', date: '2024-02-15', status: 'done', location: '海南三亚', lat: 18.2528, lng: 109.5120 },
+                { id: 2, name: '日本京都', date: '2024-04-01', status: 'todo', location: '日本京都', lat: 35.0116, lng: 135.7681 }
+            ],
+            photos: JSON.parse(localStorage.getItem('lovePhotos')) || [],
+            cart: []
+        };
+
+        let currentGender = 'male';
+        let currentTag = 'all';
+        let currentCategory = 'all';
+        let currentTravelFilter = 'all';
+        let map = null;
+        let markers = [];
+        let isRecipeManagerMode = false;
+        let tempSearchResults = [];
+
+        // 初始化
+        function init() {
+            applySettings();
+            renderAll();
+            
+            // 延迟初始化地图，确保容器已渲染
+            setTimeout(() => {
+                initMap();
+            }, 100);
+        }
+
+        function applySettings() {
+            const s = data.settings;
+            document.getElementById('headerTitle').textContent = s.title;
+            document.getElementById('headerIcon').textContent = s.icon;
+            document.getElementById('startDateDisplay').textContent = s.startDate;
+            
+            // 应用颜色
+            document.documentElement.style.setProperty('--primary', s.primaryColor);
+            document.documentElement.style.setProperty('--header-bg', `linear-gradient(135deg, ${s.primaryColor} 0%, ${lightenColor(s.primaryColor, 20)} 100%)`);
+            
+            // 应用背景
+            if (s.backgroundImage) {
+                document.body.style.background = `url(${s.backgroundImage}) no-repeat center center fixed`;
+                document.body.style.backgroundSize = 'cover';
+            }
+            
+            // 计算天数
+            const start = new Date(s.startDate);
+            const today = new Date();
+            const days = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+            document.getElementById('loveDays').textContent = days;
+        }
+
+        function lightenColor(color, percent) {
+            // 简单的颜色变亮
+            return color;
+        }
+
+        function renderAll() {
+            renderAnniversaries();
+            renderBirthdays();
+            renderCategories();
+            renderMenu();
+            renderTags();
+            renderGifts();
+            renderLuggage();
+            renderTravels();
+            renderPhotos();
+        }
+
+        // 纪念日
+        function renderAnniversaries() {
+            const today = new Date();
+            const sorted = data.anniversaries.map(a => {
+                const date = new Date(a.date);
+                const nextDate = new Date(today.getFullYear(), date.getMonth(), date.getDate());
+                if (nextDate < today) nextDate.setFullYear(today.getFullYear() + 1);
+                const days = Math.ceil((nextDate - today) / (1000 * 60 * 60 * 24));
+                return { ...a, days, isUrgent: days <= 7 };
+            }).sort((a, b) => a.days - b.days);
+
+            const urgent = sorted.filter(a => a.isUrgent)[0] || sorted[0];
+            document.getElementById('anniversaryCountdown').innerHTML = urgent ? `
+                <div class="countdown-item ${urgent.isUrgent ? 'urgent' : ''}">
+                    <div class="countdown-days">${urgent.days}</div>
+                    <div>天后</div>
+                    <div style="margin-top: 5px; font-weight: 600; font-size: 15px;">${urgent.title}</div>
+                </div>
+            ` : '';
+
+            document.getElementById('anniversaryList').innerHTML = sorted.map(a => `
+                <div class="list-item">
+                    <div style="font-size: 24px; margin-right: 12px;">💕</div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; font-size: 15px;">${a.title}</div>
+                        <div style="color: #999; font-size: 13px;">${a.date}</div>
+                    </div>
+                    <div style="color: var(--primary); font-weight: 600; margin-right: 8px; font-size: 14px;">${a.days}天</div>
+                    <div class="actions">
+                        <button class="icon-btn" style="width: 32px; height: 32px;" onclick="deleteItem('anniversaries', ${a.id})">×</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 生日
+        function renderBirthdays() {
+            const today = new Date();
+            const sorted = data.birthdays.map(b => {
+                const date = new Date(b.date);
+                const nextDate = new Date(today.getFullYear(), date.getMonth(), date.getDate());
+                if (nextDate < today) nextDate.setFullYear(today.getFullYear() + 1);
+                const days = Math.ceil((nextDate - today) / (1000 * 60 * 60 * 24));
+                return { ...b, days };
+            }).sort((a, b) => a.days - b.days);
+
+            document.getElementById('birthdayCountdown').innerHTML = sorted.slice(0, 2).map(b => `
+                <div class="countdown-item" style="${b.days <= 7 ? 'border-color: var(--primary);' : ''}">
+                    <div class="countdown-days" style="${b.type === 'me' ? 'color: var(--male);' : ''}">${b.days}</div>
+                    <div>天后</div>
+                    <div style="margin-top: 5px; font-weight: 600; font-size: 15px;">${b.name}的生日</div>
+                </div>
+            `).join('');
+
+            document.getElementById('birthdayList').innerHTML = sorted.map(b => `
+                <div class="list-item">
+                    <div style="font-size: 24px; margin-right: 12px;">${b.type === 'me' ? '👨' : '👩'}</div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; font-size: 15px;">${b.name}</div>
+                        <div style="color: #999; font-size: 13px;">${b.date}</div>
+                    </div>
+                    <div style="background: #e3f2fd; color: #1976d2; padding: 4px 10px; border-radius: 10px; font-size: 12px; margin-right: 8px;">${b.days}天后</div>
+                    <button class="icon-btn" style="width: 32px; height: 32px;" onclick="deleteItem('birthdays', ${b.id})">×</button>
+                </div>
+            `).join('');
+        }
+
+        // 菜谱分类管理
+        function toggleCategoryManager() {
+            const el = document.getElementById('categoryManager');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+            renderCategoryList();
+        }
+
+        function renderCategoryList() {
+            document.getElementById('categoryList').innerHTML = data.categories.map(c => `
+                <div class="category-tag">
+                    <span>${c.emoji} ${c.name}</span>
+                    <span class="delete" onclick="deleteCategory(${c.id})">×</span>
+                </div>
+            `).join('');
+        }
+
+        function renderCategories() {
+            document.getElementById('menuCategories').innerHTML = `
+                <div class="menu-category ${currentCategory === 'all' ? 'active' : ''}" onclick="filterCategory('all')">全部</div>
+            ` + data.categories.map(c => `
+                <div class="menu-category ${currentCategory === c.name ? 'active' : ''}" onclick="filterCategory('${c.name}')">${c.emoji} ${c.name}</div>
+            `).join('');
+        }
+
+        function addCategory() {
+            const name = document.getElementById('newCategoryName').value;
+            const emoji = document.getElementById('newCategoryEmoji').value || '🍽️';
+            if (!name) return alert('请输入分类名称');
+            
+            data.categories.push({ id: Date.now(), name, emoji });
+            saveData();
+            renderCategoryList();
+            renderCategories();
+            document.getElementById('newCategoryName').value = '';
+            document.getElementById('newCategoryEmoji').value = '';
+        }
+
+        function deleteCategory(id) {
+            if (data.categories.length <= 1) return alert('至少保留一个分类');
+            if (!confirm('确定删除此分类？')) return;
+            data.categories = data.categories.filter(c => c.id !== id);
+            saveData();
+            renderCategoryList();
+            renderCategories();
+        }
+
+        function filterCategory(cat) {
+            currentCategory = cat;
+            renderCategories();
+            renderMenu();
+        }
+
+        // 菜谱自定义编辑
+        function toggleRecipeManager() {
+            isRecipeManagerMode = !isRecipeManagerMode;
+            renderMenu();
+        }
+
+        function openRecipeModal(recipeId = null) {
+            const select = document.getElementById('recipeCategory');
+            select.innerHTML = data.categories.map(c => `<option value="${c.name}">${c.emoji} ${c.name}</option>`).join('');
+            
+            if (recipeId) {
+                const recipe = data.recipes.find(r => r.id === recipeId);
+                if (recipe) {
+                    document.getElementById('recipeModalTitle').textContent = '编辑菜品';
+                    document.getElementById('recipeId').value = recipe.id;
+                    document.getElementById('recipeName').value = recipe.name;
+                    document.getElementById('recipeCategory').value = recipe.category;
+                    document.getElementById('recipePrice').value = recipe.price;
+                    document.getElementById('recipeDesc').value = recipe.desc || '';
+                }
+            } else {
+                document.getElementById('recipeModalTitle').textContent = '添加菜品';
+                document.getElementById('recipeId').value = '';
+                document.getElementById('recipeForm').reset();
+            }
+            
+            document.getElementById('recipeModal').classList.add('active');
+        }
+
+        function saveRecipe(e) {
+            e.preventDefault();
+            const id = document.getElementById('recipeId').value;
+            const name = document.getElementById('recipeName').value;
+            const category = document.getElementById('recipeCategory').value;
+            const price = parseFloat(document.getElementById('recipePrice').value);
+            const desc = document.getElementById('recipeDesc').value;
+            
+            if (id) {
+                const index = data.recipes.findIndex(r => r.id == id);
+                if (index !== -1) {
+                    data.recipes[index] = { ...data.recipes[index], name, category, price, desc };
+                }
+            } else {
+                data.recipes.push({ id: Date.now(), name, category, price, desc });
+            }
+            
+            saveData();
+            closeModal('recipeModal');
+            renderMenu();
+        }
+
+        function deleteRecipe(id) {
+            if (!confirm('确定删除这道菜？')) return;
+            data.recipes = data.recipes.filter(r => r.id !== id);
+            data.cart = data.cart.filter(c => c.id !== id);
+            updateCart();
+            saveData();
+            renderMenu();
+        }
+
+        function renderMenu() {
+            let recipes = data.recipes;
+            if (currentCategory !== 'all') {
+                recipes = recipes.filter(r => r.category === currentCategory);
+            }
+            
+            document.getElementById('menuList').innerHTML = recipes.map(r => {
+                const cat = data.categories.find(c => c.name === r.category) || { emoji: '🍽️' };
+                if (isRecipeManagerMode) {
+                    return `
+                        <div class="menu-item" style="background: #fff3e0;">
+                            <div class="menu-img">${cat.emoji}</div>
+                            <div class="menu-info">
+                                <div class="menu-name">${r.name}</div>
+                                <div class="menu-price">¥${r.price}</div>
+                                <div style="font-size: 12px; color: #999;">${r.desc || ''}</div>
+                            </div>
+                            <div class="item-actions">
+                                <button class="edit-btn-small" onclick="openRecipeModal(${r.id})">✎</button>
+                                <button class="delete-btn-small" onclick="deleteRecipe(${r.id})">×</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const inCart = data.cart.find(c => c.id === r.id);
+                    return `
+                        <div class="menu-item">
+                            <div class="menu-img">${cat.emoji}</div>
+                            <div class="menu-info">
+                                <div class="menu-name">${r.name}</div>
+                                <div class="menu-price">¥${r.price}</div>
+                                <div style="font-size: 12px; color: #999;">${r.desc || ''}</div>
+                            </div>
+                            <button class="add-btn" onclick="addToCart(${r.id})" style="${inCart ? 'background: #4caf50;' : ''}">
+                                ${inCart ? '✓' : '+'}
+                            </button>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function addToCart(id) {
+            const item = data.recipes.find(r => r.id === id);
+            const existingIndex = data.cart.findIndex(c => c.id === id);
+            
+            if (existingIndex !== -1) {
+                data.cart.splice(existingIndex, 1);
+            } else {
+                data.cart.push(item);
+            }
+            updateCart();
+            renderMenu();
+        }
+
+        function updateCart() {
+            document.getElementById('cartCount').textContent = data.cart.length;
+            document.getElementById('cartBar').classList.toggle('active', data.cart.length > 0);
+        }
+
+        function generateMenu() {
+            if (data.cart.length === 0) return;
+            const total = data.cart.reduce((sum, c) => sum + c.price, 0);
+            alert(`已生成菜单！共 ${data.cart.length} 道菜：\n${data.cart.map(c => c.name).join('、')}\n\n总价：¥${total}`);
+            data.cart = [];
+            updateCart();
+            renderMenu();
+        }
+
+        // 礼物标签
+        function toggleTagManager() {
+            const el = document.getElementById('tagManager');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+            renderTagList();
+        }
+
+        function renderTagList() {
+            document.getElementById('tagList').innerHTML = data.giftTags.map((t, i) => `
+                <div class="tag-item">
+                    <span>${t}</span>
+                    <span class="delete" onclick="deleteTag(${i})">×</span>
+                </div>
+            `).join('');
+        }
+
+        function renderTags() {
+            document.getElementById('giftFilters').innerHTML = `
+                <button class="filter-chip ${currentTag === 'all' ? 'active' : ''}" onclick="filterTag('all')">全部</button>
+            ` + data.giftTags.map(t => `
+                <button class="filter-chip ${currentTag === t ? 'active' : ''}" onclick="filterTag('${t}')">${t}</button>
+            `).join('');
+            
+            const select = document.getElementById('itemTag');
+            if (select) {
+                select.innerHTML = data.giftTags.map(t => `<option value="${t}">${t}</option>`).join('');
+            }
+        }
+
+        function addTag() {
+            const name = document.getElementById('newTagName').value;
+            if (!name) return;
+            if (data.giftTags.includes(name)) return alert('标签已存在');
+            data.giftTags.push(name);
+            saveData();
+            renderTagList();
+            renderTags();
+            document.getElementById('newTagName').value = '';
+        }
+
+        function deleteTag(idx) {
+            data.giftTags.splice(idx, 1);
+            saveData();
+            renderTagList();
+            renderTags();
+        }
+
+        function filterTag(tag) {
+            currentTag = tag;
+            renderTags();
+            renderGifts();
+        }
+
+        // 礼物清单
+        function switchGender(gender) {
+            currentGender = gender;
+            document.querySelectorAll('.gender-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            renderGifts();
+        }
+
+        function renderGifts() {
+            let gifts = data.gifts.filter(g => g.gender === currentGender);
+            if (currentTag !== 'all') {
+                gifts = gifts.filter(g => g.tag === currentTag);
+            }
+            
+            document.getElementById('giftList').innerHTML = gifts.map(g => `
+                <div class="gift-item">
+                    <div style="font-size: 24px; margin-right: 12px;">${g.bought ? '✅' : (currentGender === 'male' ? '👨' : '👩')}</div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; font-size: 15px; ${g.bought ? 'text-decoration: line-through; opacity: 0.6;' : ''}">${g.name}</div>
+                        <div class="gift-price">¥${g.price}</div>
+                        <div style="display: flex; gap: 5px; margin-top: 5px;">
+                            <span style="background: #e3f2fd; color: #1976d2; padding: 2px 8px; border-radius: 10px; font-size: 11px;">${g.tag}</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <button class="icon-btn" style="width: 36px; height: 36px; background: ${g.bought ? '#4caf50' : '#ffc107'}; color: white;" onclick="toggleGift(${g.id})">${g.bought ? '✓' : '○'}</button>
+                        <button class="icon-btn" style="width: 36px; height: 36px;" onclick="deleteItem('gifts', ${g.id})">×</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleGift(id) {
+            const g = data.gifts.find(x => x.id === id);
+            if (g) {
+                g.bought = !g.bought;
+                saveData();
+                renderGifts();
+            }
+        }
+
+        // 行李清单
+        function renderLuggage() {
+            const categories = {
+                clothes: '👔 衣物',
+                electronics: '📱 电子',
+                toiletries: '🧴 洗漱',
+                documents: '📄 证件',
+                other: '📦 其他'
+            };
+            
+            document.getElementById('luggageList').innerHTML = Object.keys(data.luggage).map(cat => `
+                <div class="luggage-category">
+                    <div class="luggage-title">
+                        <span>${categories[cat]}</span>
+                    </div>
+                    ${data.luggage[cat].map(item => `
+                        <div class="luggage-item">
+                            <div class="checkbox ${item.checked ? 'checked' : ''}" onclick="toggleLuggage('${cat}', ${item.id})">
+                                ${item.checked ? '✓' : ''}
+                            </div>
+                            <span style="${item.checked ? 'text-decoration: line-through; opacity: 0.6;' : ''}; flex: 1; font-size: 15px;">${item.name}</span>
+                            <button class="icon-btn" style="width: 28px; height: 28px; font-size: 14px;" onclick="deleteLuggage('${cat}', ${item.id})">×</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('');
+        }
+
+        function openAddLuggage() {
+            document.getElementById('luggageModal').classList.add('active');
+        }
+
+        function saveLuggage() {
+            const cat = document.getElementById('luggageCategory').value;
+            const name = document.getElementById('luggageName').value;
+            if (!name) return;
+            
+            data.luggage[cat].push({ id: Date.now(), name, checked: false });
+            saveData();
+            renderLuggage();
+            closeModal('luggageModal');
+            document.getElementById('luggageName').value = '';
+        }
+
+        function toggleLuggage(cat, id) {
+            const item = data.luggage[cat].find(i => i.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                saveData();
+                renderLuggage();
+            }
+        }
+
+        function deleteLuggage(cat, id) {
+            data.luggage[cat] = data.luggage[cat].filter(i => i.id !== id);
+            saveData();
+            renderLuggage();
+        }
+
+        // 旅行地图 - 移动端优化
+        function initMap() {
+            if (map) {
+                map.invalidateSize();
+                return;
+            }
+            
+            // 检测是否为移动设备
+            const isMobile = window.innerWidth < 768;
+            
+            map = L.map('map', {
+                zoomControl: !isMobile, // 移动端使用手势缩放，隐藏缩放按钮
+                attributionControl: false
+            }).setView([30, 0], 2);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                minZoom: 2
+            }).addTo(map);
+            
+            // 移动端添加自定义缩放按钮（更大更易点击）
+            if (isMobile) {
+                L.control.zoom({
+                    position: 'bottomright',
+                    zoomInTitle: '放大',
+                    zoomOutTitle: '缩小'
+                }).addTo(map);
+            }
+            
+            updateMapMarkers();
+            
+            // 监听地图点击添加地点（长按效果）
+            let pressTimer;
+            map.on('mousedown touchstart', (e) => {
+                pressTimer = setTimeout(() => {
+                    if (confirm('是否在此位置添加地点？')) {
+                        const lat = e.latlng.lat;
+                        const lng = e.latlng.lng;
+                        reverseGeocode(lat, lng, (name) => {
+                            window.tempCoords = { lat, lng };
+                            document.getElementById('travelName').value = name || '未知地点';
+                            document.getElementById('travelAddress').value = name || '';
+                            openAddTravelModal();
+                        });
+                    }
+                }, 800);
+            });
+            
+            map.on('mouseup touchend', () => {
+                clearTimeout(pressTimer);
+            });
+        }
+
+        function reverseGeocode(lat, lng, callback) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`)
+                .then(r => r.json())
+                .then(data => {
+                    callback(data.display_name || data.name || '未知地点');
+                })
+                .catch(() => callback(null));
+        }
+
+        function updateMapMarkers() {
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+            
+            let travels = data.travels;
+            if (currentTravelFilter !== 'all') {
+                travels = travels.filter(t => t.status === currentTravelFilter);
+            }
+            
+            travels.forEach(t => {
+                if (t.lat && t.lng) {
+                    const color = t.status === 'done' ? '#4caf50' : '#2196f3';
+                    const emoji = t.status === 'done' ? '✅' : '✈️';
+                    
+                    const icon = L.divIcon({
+                        className: 'custom-marker',
+                        html: `<div style="
+                            background: ${color}; 
+                            width: 36px; 
+                            height: 36px; 
+                            border-radius: 50%; 
+                            border: 3px solid white; 
+                            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 18px;
+                        ">${emoji}</div>`,
+                        iconSize: [36, 36],
+                        iconAnchor: [18, 18]
+                    });
+                    
+                    const marker = L.marker([t.lat, t.lng], { icon }).addTo(map);
+                    
+                    marker.bindPopup(`
+                        <div style="text-align: center; min-width: 160px; padding: 5px;">
+                            <div style="font-weight: bold; font-size: 16px; margin-bottom: 6px; color: #333;">${t.name}</div>
+                            <div style="color: #666; font-size: 13px; margin-bottom: 4px; line-height: 1.4;">${t.location || ''}</div>
+                            <div style="color: #999; font-size: 12px; margin-bottom: 10px;">${t.date || '未设定日期'}</div>
+                            <div style="display: inline-block; padding: 6px 14px; border-radius: 15px; font-size: 13px; background: ${color}; color: white; font-weight: 500;">
+                                ${t.status === 'done' ? '已去' : '想去'}
+                            </div>
+                        </div>
+                    `, {
+                        closeButton: false,
+                        offset: [0, -10]
+                    });
+                    
+                    markers.push(marker);
+                }
+            });
+        }
+
+        // 搜索地点 - 移动端优化
+        async function searchLocation() {
+            const query = document.getElementById('mapSearchInput').value.trim();
+            if (!query) return alert('请输入搜索地点');
+            
+            const btn = document.querySelector('.map-search-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="loading"></span>';
+            btn.disabled = true;
+            
+            try {
+                // 使用 cors-anywhere 或类似服务解决跨域，这里使用直接请求（可能需要代理）
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&accept-language=zh-CN`);
+                const results = await response.json();
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                
+                if (results.length === 0) {
+                    alert('未找到该地点，请尝试其他关键词');
+                    return;
+                }
+                
+                if (results.length > 1) {
+                    showLocationSelector(results);
+                } else {
+                    selectSearchResult(results[0]);
+                }
+            } catch (error) {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                alert('搜索失败，请检查网络连接后重试');
+                console.error(error);
+            }
+        }
+
+        function showLocationSelector(results) {
+            tempSearchResults = results;
+            const content = document.getElementById('locationSelectorContent');
+            content.innerHTML = results.map((r, i) => `
+                <div style="padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; active: background: #f5f5f5;" onclick="selectSearchResultByIndex(${i})">
+                    <div style="font-weight: 600; font-size: 16px; margin-bottom: 4px; color: #333;">${r.display_name.split(',')[0]}</div>
+                    <div style="font-size: 13px; color: #999; line-height: 1.4;">${r.display_name}</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('locationSelectorModal').classList.add('active');
+        }
+
+        function selectSearchResultByIndex(index) {
+            closeModal('locationSelectorModal');
+            selectSearchResult(tempSearchResults[index]);
+        }
+
+        function selectSearchResult(result) {
+            const lat = parseFloat(result.lat);
+            const lng = parseFloat(result.lon);
+            
+            map.setView([lat, lng], 13);
+            
+            // 添加临时标记
+            const tempMarker = L.marker([lat, lng]).addTo(map);
+            tempMarker.bindPopup(`
+                <div style="text-align: center; padding: 10px;">
+                    <div style="font-weight: 600; margin-bottom: 10px;">${result.display_name.split(',')[0]}</div>
+                    <button onclick="addTravelFromSearch('${result.display_name.split(',')[0].replace(/'/g, "\\'")}', ${lat}, ${lng})" 
+                        style="padding: 8px 16px; background: ${data.settings.primaryColor}; color: white; border: none; border-radius: 8px; font-size: 14px; cursor: pointer;">
+                        添加到此地点
+                    </button>
+                </div>
+            `).openPopup();
+            
+            // 3秒后自动移除临时标记
+            setTimeout(() => {
+                map.removeLayer(tempMarker);
+            }, 10000);
+        }
+
+        function addTravelFromSearch(name, lat, lng) {
+            window.tempCoords = { lat, lng };
+            document.getElementById('travelName').value = name;
+            document.getElementById('travelAddress').value = name;
+            openAddTravelModal();
+            // 关闭所有弹窗
+            map.closePopup();
+        }
+
+        function openAddTravelModal() {
+            document.getElementById('travelModal').classList.add('active');
+        }
+
+        function saveTravel(e) {
+            e.preventDefault();
+            const name = document.getElementById('travelName').value;
+            const address = document.getElementById('travelAddress').value;
+            const date = document.getElementById('travelDate').value;
+            const status = document.getElementById('travelStatus').value;
+            const note = document.getElementById('travelNote').value;
+            
+            const newTravel = {
+                id: Date.now(),
+                name,
+                location: address,
+                date,
+                status,
+                note,
+                lat: window.tempCoords?.lat,
+                lng: window.tempCoords?.lng
+            };
+            
+            if (!newTravel.lat && address) {
+                geocodeAddress(address, (lat, lng) => {
+                    newTravel.lat = lat;
+                    newTravel.lng = lng;
+                    finalizeSaveTravel(newTravel);
+                });
+            } else {
+                finalizeSaveTravel(newTravel);
+            }
+            
+            window.tempCoords = null;
+        }
+
+        function finalizeSaveTravel(travel) {
+            data.travels.push(travel);
+            saveData();
+            renderTravels();
+            updateMapMarkers();
+            closeModal('travelModal');
+            document.getElementById('travelForm').reset();
+            
+            // 如果地图已初始化，移动到新地点
+            if (travel.lat && travel.lng && map) {
+                map.setView([travel.lat, travel.lng], 10);
+            }
+        }
+
+        function geocodeAddress(address, callback) {
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`)
+                .then(r => r.json())
+                .then(results => {
+                    if (results.length > 0) {
+                        callback(parseFloat(results[0].lat), parseFloat(results[0].lon));
+                    } else {
+                        callback(null, null);
+                    }
+                })
+                .catch(() => callback(null, null));
+        }
+
+        function renderTravels() {
+            let travels = data.travels;
+            if (currentTravelFilter !== 'all') {
+                travels = travels.filter(t => t.status === currentTravelFilter);
+            }
+            
+            document.getElementById('travelList').innerHTML = travels.map(t => `
+                <div class="travel-item">
+                    <div style="font-size: 24px; margin-right: 12px;">${t.status === 'done' ? '✅' : '✈️'}</div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; font-size: 15px; ${t.status === 'done' ? 'text-decoration: line-through; opacity: 0.7;' : ''}">${t.name}</div>
+                        <div style="color: #999; font-size: 13px; margin-top: 2px;">${t.date || '未设定日期'} · ${t.location || ''}</div>
+                        ${t.note ? `<div style="color: #666; font-size: 12px; margin-top: 4px; line-height: 1.4;">${t.note}</div>` : ''}
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <button class="icon-btn" style="width: 36px; height: 36px; background: ${t.status === 'done' ? '#ffc107' : '#4caf50'}; color: white;" onclick="toggleTravelStatus(${t.id})">✓</button>
+                        <button class="icon-btn" style="width: 36px; height: 36px;" onclick="deleteItem('travels', ${t.id})">×</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleTravelStatus(id) {
+            const t = data.travels.find(x => x.id === id);
+            if (t) {
+                t.status = t.status === 'done' ? 'todo' : 'done';
+                saveData();
+                renderTravels();
+                updateMapMarkers();
+            }
+        }
+
+        function filterTravel(status) {
+            currentTravelFilter = status;
+            event.target.parentElement.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTravels();
+            updateMapMarkers();
+        }
+
+        // 合影
+        function renderPhotos() {
+            const grouped = {};
+            data.photos.forEach(p => {
+                const date = new Date(p.date);
+                const key = `${date.getFullYear()}年${date.getMonth() + 1}月`;
+                if (!grouped[key]) grouped[key] = [];
+                grouped[key].push(p);
+            });
+            
+            const keys = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+            
+            document.getElementById('photosTimeline').innerHTML = keys.map(key => `
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div style="color: #999; font-size: 12px; margin-bottom: 8px;">📅 ${key}</div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                            ${grouped[key].map(p => `
+                                <div style="aspect-ratio: 1; background: linear-gradient(135deg, var(--primary), #ff8e8e); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px;">📷</div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('') || '<div style="text-align: center; color: #999; padding: 40px; font-size: 14px;">暂无照片<br>点击底部导航添加美好回忆</div>';
+        }
+
+        function filterPhotos(type) {
+            event.target.parentElement.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        // 通用功能
+        function switchTab(tab) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('onclick').includes(tab)) {
+                    item.classList.add('active');
+                }
+            });
+            
+            const cartBar = document.getElementById('cartBar');
+            if (tab === 'recipes') {
+                cartBar.classList.add('active');
+            } else {
+                cartBar.classList.remove('active');
+            }
+            
+            // 地图标签特殊处理
+            if (tab === 'travel') {
+                setTimeout(() => {
+                    if (map) {
+                        map.invalidateSize();
+                    } else {
+                        initMap();
+                    }
+                }, 150);
+            }
+        }
+
+        function openAddModal(type) {
+            document.getElementById('addType').value = type;
+            document.getElementById('addModalTitle').textContent = type === 'anniversary' ? '添加纪念日' : 
+                                                                   type === 'birthday' ? '添加生日' :
+                                                                   type === 'gift' ? '添加礼物' : '添加旅行';
+            
+            document.getElementById('dateGroup').style.display = type !== 'gift' ? 'block' : 'none';
+            document.getElementById('priceGroup').style.display = type === 'gift' ? 'block' : 'none';
+            document.getElementById('genderGroup').style.display = type === 'gift' ? 'block' : 'none';
+            document.getElementById('tagSelectGroup').style.display = type === 'gift' ? 'block' : 'none';
+            document.getElementById('locationGroup').style.display = type === 'travel' ? 'block' : 'none';
+            document.getElementById('statusGroup').style.display = type === 'travel' ? 'block' : 'none';
+            
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        function saveItem(e) {
+            e.preventDefault();
+            const type = document.getElementById('addType').value;
+            const name = document.getElementById('itemName').value;
+            
+            const item = { id: Date.now(), name };
+            
+            if (type === 'anniversary') {
+                item.date = document.getElementById('itemDate').value;
+                item.title = name;
+                data.anniversaries.push(item);
+            } else if (type === 'birthday') {
+                item.date = document.getElementById('itemDate').value;
+                item.type = 'partner';
+                data.birthdays.push(item);
+            } else if (type === 'gift') {
+                item.price = parseFloat(document.getElementById('itemPrice').value) || 0;
+                item.gender = document.getElementById('itemGender').value;
+                item.tag = document.getElementById('itemTag').value;
+                item.bought = false;
+                data.gifts.push(item);
+            } else if (type === 'travel') {
+                item.date = document.getElementById('itemDate').value;
+                item.location = document.getElementById('itemLocation').value;
+                item.status = document.getElementById('itemStatus').value;
+                data.travels.push(item);
+            }
+            
+            saveData();
+            closeModal('addModal');
+            renderAll();
+            document.getElementById('addForm').reset();
+        }
+
+        function deleteItem(type, id) {
+            if (!confirm('确定删除？')) return;
+            data[type] = data[type].filter(i => i.id !== id);
+            saveData();
+            renderAll();
+            if (type === 'travels') updateMapMarkers();
+        }
+
+        // 设置
+        function openSettings() {
+            const s = data.settings;
+            document.getElementById('settingStartDate').value = s.startDate;
+            document.getElementById('settingPartnerName').value = s.partnerName;
+            document.getElementById('settingMyName').value = s.myName;
+            document.getElementById('settingTitle').value = s.title;
+            document.getElementById('settingIcon').value = s.icon;
+            document.getElementById('settingColor').value = s.primaryColor;
+            document.getElementById('colorValue').textContent = s.primaryColor;
+            
+            const preview = document.getElementById('bgPreview');
+            if (s.backgroundImage) {
+                preview.style.backgroundImage = `url(${s.backgroundImage})`;
+                preview.classList.add('active');
+            } else {
+                preview.classList.remove('active');
+            }
+            
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function editTitle() {
+            const newTitle = prompt('输入新的标题：', data.settings.title);
+            if (newTitle) {
+                data.settings.title = newTitle;
+                document.getElementById('headerTitle').textContent = newTitle;
+                saveData();
+            }
+        }
+
+        function uploadBackground(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // 压缩图片
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxWidth = 1200;
+                    const scale = maxWidth / img.width;
+                    canvas.width = maxWidth;
+                    canvas.height = img.height * scale;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    
+                    data.settings.backgroundImage = canvas.toDataURL('image/jpeg', 0.7);
+                    const preview = document.getElementById('bgPreview');
+                    preview.style.backgroundImage = `url(${data.settings.backgroundImage})`;
+                    preview.classList.add('active');
+                    saveData();
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveSettings() {
+            const s = data.settings;
+            s.startDate = document.getElementById('settingStartDate').value;
+            s.partnerName = document.getElementById('settingPartnerName').value;
+            s.myName = document.getElementById('settingMyName').value;
+            s.title = document.getElementById('settingTitle').value;
+            s.icon = document.getElementById('settingIcon').value;
+            s.primaryColor = document.getElementById('settingColor').value;
+            
+            saveData();
+            applySettings();
+            closeModal('settingsModal');
+            
+            // 显示保存成功提示（移动端友好的toast）
+            showToast('设置已保存！');
+        }
+
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0,0,0,0.8);
+                color: white;
+                padding: 12px 24px;
+                border-radius: 25px;
+                font-size: 14px;
+                z-index: 9999;
+                pointer-events: none;
+            `;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        function resetSettings() {
+            if (!confirm('恢复默认设置？')) return;
+            data.settings = {
+                title: '我们的恋爱时光',
+                icon: '💕',
+                startDate: '2023-01-01',
+                partnerName: '宝贝',
+                myName: '我',
+                primaryColor: '#ff6b6b',
+                backgroundImage: null
+            };
+            saveData();
+            applySettings();
+            closeModal('settingsModal');
+        }
+
+        function clearAllData() {
+            if (!confirm('确定清除所有数据？此操作不可恢复！')) return;
+            localStorage.clear();
+            location.reload();
+        }
+
+        function saveData() {
+            Object.keys(data).forEach(key => {
+                localStorage.setItem('love' + key.charAt(0).toUpperCase() + key.slice(1), JSON.stringify(data[key]));
+            });
+        }
+
+        // 初始化
+        init();
+
+        // 事件监听
+        document.querySelectorAll('.modal').forEach(m => {
+            m.addEventListener('click', (e) => {
+                if (e.target === m) closeModal(m.id);
+            });
+        });
+
+        // 回车搜索
+        document.getElementById('mapSearchInput')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchLocation();
+            }
+        });
+
+        // 防止双击缩放
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // 监听屏幕旋转，重新调整地图
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                if (map) map.invalidateSize();
+            }, 300);
+        });
+    </script>
+</body>
+</html>
